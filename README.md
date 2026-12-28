@@ -1,4 +1,7 @@
 <div align="center">
+  <img src="docs/screenshot-main.jpg" alt="游戏主界面" width="300" />
+  <img src="docs/screenshot-free-spins.jpg" alt="免费旋转" width="300" />
+  <br />
   <img src="docs/social-preview.jpg" alt="Queen of Bounty preview" width="100%" />
   <h1>Queen of Bounty · 赏金女王</h1>
   <p><strong>PixiJS 老虎机 · Python 后端 · 支付通道适配 · 运营后台</strong></p>
