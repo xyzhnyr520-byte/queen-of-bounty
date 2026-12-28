@@ -1,0 +1,23 @@
+{
+  "name": "赏金女王 · 旗舰版",
+  "short_name": "赏金女王",
+  "start_url": "./queen-of-bounty-pro.html",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0b0714",
+  "theme_color": "#1a0c26",
+  "icons": [
+    {
+      "src": "assets/bounty-ai/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "assets/bounty-ai/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

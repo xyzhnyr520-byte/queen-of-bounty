@@ -1,0 +1,940 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>赏金女王 · 多账号远程控制后台</title>
+  <style>
+    :root {
+      --bg: #0c0a14;
+      --panel: #161224;
+      --panel-2: #1f1933;
+      --border: rgba(246, 194, 62, 0.28);
+      --gold: #f6c23e;
+      --gold-hi: #fff3b0;
+      --green: #4ade80;
+      --amber: #fbbf24;
+      --red: #f87171;
+      --text: #f3ecfa;
+      --muted: #a698ba;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: radial-gradient(circle at 18% 0%, #241638 0%, var(--bg) 52%);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+      min-height: 100vh;
+      padding: 18px 16px 40px;
+    }
+
+    .login-gate {
+      position: fixed; inset: 0; z-index: 200;
+      background: radial-gradient(circle at 50% 30%, #2a1742 0%, #090610 72%);
+      display: flex; align-items: center; justify-content: center; padding: 20px;
+    }
+    .login-gate.hidden { display: none; }
+    .login-card {
+      width: 100%; max-width: 380px;
+      background: linear-gradient(180deg, #1d1630, #120d1f);
+      border: 1.5px solid var(--gold); border-radius: 16px;
+      padding: 26px 22px; text-align: center;
+      box-shadow: 0 24px 64px rgba(0,0,0,0.92);
+    }
+    .login-card img { width: 64px; height: 64px; border-radius: 14px; border: 2px solid var(--gold); margin-bottom: 12px; }
+    .login-card h2 { font-size: 20px; font-weight: 900; color: var(--gold-hi); margin-bottom: 6px; }
+    .login-card p { font-size: 12.5px; color: var(--muted); margin-bottom: 18px; }
+    .login-input {
+      width: 100%; height: 46px; border-radius: 10px;
+      border: 1.5px solid rgba(246, 194, 62, 0.5);
+      background: #0c0816; color: #fff; font-size: 16px; font-weight: 800;
+      padding: 0 14px; outline: none; text-align: center; letter-spacing: 3px;
+      margin-bottom: 12px;
+    }
+    .login-err { font-size: 12.5px; color: var(--red); min-height: 18px; margin-bottom: 8px; }
+
+    .wrap { max-width: 1120px; margin: 0 auto; display: flex; flex-direction: column; gap: 15px; }
+
+    .topbar {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;
+      background: linear-gradient(180deg, #1d1630, #130f20);
+      border: 1px solid var(--border); border-radius: 14px; padding: 14px 18px;
+      box-shadow: 0 12px 36px rgba(0,0,0,0.65);
+    }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .brand img { width: 42px; height: 42px; border-radius: 10px; border: 1.5px solid var(--gold); object-fit: cover; }
+    .brand h1 { font-size: 19px; font-weight: 900; color: var(--gold-hi); letter-spacing: 0.6px; }
+    .brand p { font-size: 12px; color: var(--muted); margin-top: 2px; }
+    .top-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .status-pill {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 6px 12px; border-radius: 999px;
+      background: rgba(10, 7, 18, 0.8); border: 1px solid rgba(74, 222, 128, 0.45);
+      font-size: 12px; font-weight: 800; color: #bbf7d0;
+    }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--green); box-shadow: 0 0 8px var(--green); }
+    .dot.off { background: var(--amber); box-shadow: 0 0 6px var(--amber); }
+    .link-btn {
+      padding: 8px 14px; border-radius: 9px; border: 1px solid var(--gold);
+      background: linear-gradient(180deg, #de9f2b, #9e6108); color: #fff;
+      font-size: 13px; font-weight: 900; text-decoration: none; cursor: pointer;
+    }
+
+    /* Registered Accounts Roster */
+    .acct-list {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 9px;
+      max-height: 220px; overflow-y: auto;
+    }
+    .acct-card {
+      background: rgba(12, 8, 22, 0.82); border: 1.5px solid rgba(246, 194, 62, 0.24);
+      border-radius: 11px; padding: 10px 12px; cursor: pointer;
+      display: flex; flex-direction: column; gap: 5px;
+      transition: all 0.14s ease;
+    }
+    .acct-card:hover { border-color: var(--gold); background: rgba(34, 24, 54, 0.9); }
+    .acct-card.selected {
+      border-color: #ffe478;
+      background: linear-gradient(180deg, rgba(66, 38, 96, 0.92), rgba(26, 15, 42, 0.96));
+      box-shadow: 0 0 16px rgba(246, 194, 62, 0.32);
+    }
+    .acct-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+    .acct-name { font-size: 14.5px; font-weight: 900; color: #fff8d4; display: flex; align-items: center; gap: 6px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .acct-bal { font-size: 15px; font-weight: 900; color: var(--green); font-variant-numeric: tabular-nums; }
+    .acct-meta { font-size: 11.5px; color: var(--muted); display: flex; justify-content: space-between; font-variant-numeric: tabular-nums; }
+
+    .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(145px, 1fr)); gap: 10px; }
+    .kpi {
+      background: var(--panel); border: 1px solid var(--border); border-radius: 12px;
+      padding: 12px 14px; font-variant-numeric: tabular-nums;
+    }
+    .kpi span { display: block; font-size: 12px; color: var(--muted); }
+    .kpi strong { display: block; font-size: 20px; font-weight: 900; color: var(--gold-hi); margin-top: 4px; }
+    .kpi strong.green { color: var(--green); }
+    .kpi strong.red { color: var(--red); }
+
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(330px, 1fr)); gap: 14px; }
+
+    .card {
+      background: var(--panel); border: 1px solid var(--border); border-radius: 14px;
+      padding: 16px; display: flex; flex-direction: column; gap: 12px;
+    }
+    .card h2 {
+      font-size: 15.5px; font-weight: 900; color: var(--gold-hi);
+      display: flex; align-items: center; justify-content: space-between;
+      border-bottom: 1px solid rgba(255,255,255,0.07); padding-bottom: 10px;
+    }
+    .card h2 small { font-size: 11.5px; font-weight: 700; color: var(--muted); }
+
+    .chip-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .btn {
+      padding: 10px 10px; border-radius: 9px;
+      border: 1px solid rgba(246, 194, 62, 0.38);
+      background: var(--panel-2); color: var(--text);
+      font-size: 13.5px; font-weight: 800; cursor: pointer;
+      transition: all 0.12s ease;
+    }
+    .btn:hover { background: #2d2448; border-color: var(--gold); }
+    .btn:active { transform: scale(0.97); }
+    .btn.gold { background: linear-gradient(180deg, #df9f28, #9c5e08); border-color: #ffe99c; color: #fff; }
+    .btn.red { background: linear-gradient(180deg, #dc2626, #8f1414); border-color: #fca5a5; color: #fff; }
+    .btn.blue { background: linear-gradient(180deg, #2563eb, #1d4ed8); border-color: #93c5fd; color: #fff; }
+    .btn.purple { background: linear-gradient(180deg, #9333ea, #6b21a8); border-color: #e9d5ff; color: #fff; }
+
+    .input-row { display: flex; gap: 8px; align-items: center; }
+    .input-box {
+      flex: 1; display: flex; align-items: center; gap: 6px;
+      background: #0d0917; border: 1.5px solid rgba(246, 194, 62, 0.45);
+      border-radius: 9px; padding: 0 12px; height: 42px;
+    }
+    .input-box span { color: var(--gold); font-weight: 900; font-size: 16px; }
+    .input-box input {
+      flex: 1; min-width: 0; border: none; outline: none; background: transparent;
+      color: #fff; font-size: 15px; font-weight: 800; font-variant-numeric: tabular-nums;
+    }
+
+    .rtp-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+    .rtp-btn {
+      padding: 10px 8px; border-radius: 9px; border: 1px solid rgba(246, 194, 62, 0.32);
+      background: #221b36; color: #d9cce8; font-size: 13px; font-weight: 800; cursor: pointer;
+    }
+    .rtp-btn.full { grid-column: 1 / -1; font-size: 13.5px; }
+    .rtp-btn[data-rtp="dynamic"].active {
+      background: linear-gradient(180deg, #9333ea, #581c87);
+      border-color: #f5d0fe; color: #fff; box-shadow: 0 0 16px rgba(168,85,247,0.58);
+    }
+    .rtp-btn.active { background: linear-gradient(180deg, #dc2626, #991b1b); border-color: #ffe484; color: #fff; box-shadow: 0 0 12px rgba(239,68,68,0.45); }
+    .rtp-btn[data-rtp="normal"].active { background: linear-gradient(180deg, #2563eb, #1e40af); box-shadow: 0 0 12px rgba(59,130,246,0.45); }
+    .rtp-btn[data-rtp="high"].active { background: linear-gradient(180deg, #d97706, #92400e); box-shadow: 0 0 12px rgba(245,158,11,0.45); }
+    .wave-pill {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px;
+      padding: 10px 12px; border-radius: 10px;
+      background: linear-gradient(180deg, rgba(88, 28, 135, 0.34), rgba(18, 12, 32, 0.85));
+      border: 1px solid rgba(216, 180, 254, 0.42);
+      font-size: 12.5px; font-weight: 800; color: #f5e1ff;
+    }
+    .wave-pill .wv-meta { font-size: 11.5px; color: #d8c6ee; font-weight: 700; width: 100%; display: flex; flex-wrap: wrap; gap: 10px; }
+
+    .slider-row {
+      display: grid; grid-template-columns: 132px 1fr 54px; align-items: center; gap: 10px;
+      font-size: 13px; font-weight: 700; color: #ddd0ec;
+    }
+    .slider-row input[type="range"] { accent-color: var(--gold); cursor: pointer; width: 100%; }
+    .slider-row strong { text-align: right; color: var(--gold-hi); font-variant-numeric: tabular-nums; }
+
+    .switch-row {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 9px 12px; border-radius: 9px; background: rgba(10, 7, 18, 0.65);
+      border: 1px solid rgba(255,255,255,0.07); font-size: 13px; font-weight: 800;
+    }
+    .switch-row input { width: 18px; height: 18px; accent-color: var(--gold); cursor: pointer; }
+
+    .queue-banner {
+      padding: 9px 12px; border-radius: 9px;
+      background: rgba(246, 194, 62, 0.12); border: 1px solid rgba(246, 194, 62, 0.45);
+      font-size: 12.5px; font-weight: 800; color: var(--gold-hi);
+      display: flex; justify-content: space-between; align-items: center;
+    }
+
+    .log-list { display: flex; flex-direction: column; gap: 6px; max-height: 290px; overflow-y: auto; }
+    .log-row {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 8px 11px; border-radius: 8px;
+      background: rgba(10, 7, 18, 0.72); border: 1px solid rgba(255,255,255,0.06);
+      font-size: 12.5px; font-variant-numeric: tabular-nums;
+    }
+
+    .pay-admin-list { display: flex; flex-direction: column; gap: 8px; max-height: 360px; overflow-y: auto; }
+    .pay-admin-item {
+      background: rgba(10, 7, 18, 0.72); border: 1px solid rgba(246, 194, 62, 0.20);
+      border-radius: 10px; padding: 10px 12px; display: flex; flex-direction: column; gap: 6px;
+      font-size: 12px; line-height: 1.5;
+    }
+    .pay-admin-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .pay-admin-amount { font-size: 16px; font-weight: 900; color: var(--green); font-variant-numeric: tabular-nums; }
+    .pay-admin-meta { color: var(--muted); word-break: break-all; }
+    .pay-admin-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+    .pay-admin-actions .btn { padding: 6px 10px; font-size: 11.5px; }
+    .pay-badge {
+      display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 999px;
+      font-size: 10.5px; font-weight: 900; border: 1px solid currentColor;
+    }
+    .pay-badge.paid { color: #4ade80; }
+    .pay-badge.pending { color: #fbbf24; }
+    .pay-badge.processing { color: #60a5fa; }
+    .pay-badge.failed { color: #f87171; }
+    .pay-badge.closed { color: #9ca3af; }
+
+    .foot-note { text-align: center; font-size: 11.5px; color: #7f7096; margin-top: 6px; }
+
+    .toast {
+      position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%) translateY(16px);
+      background: rgba(18, 12, 32, 0.96); border: 1.5px solid var(--gold);
+      border-radius: 999px; padding: 9px 22px; font-size: 13.5px; font-weight: 800; color: var(--gold-hi);
+      box-shadow: 0 10px 30px rgba(0,0,0,0.85); opacity: 0; pointer-events: none;
+      transition: all 0.2s ease; z-index: 99;
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  </style>
+</head>
+<body>
+  <div class="login-gate" id="loginGate">
+    <div class="login-card">
+      <img src="assets/bounty-ai/icon-192.png" alt="" />
+      <h2>多账号运营后台登录</h2>
+      <p>请输入管理员密码（默认 888888）</p>
+      <input type="password" class="login-input" id="loginPwd" placeholder="输入密码" autocomplete="current-password" />
+      <div class="login-err" id="loginErr"></div>
+      <button class="btn gold" id="btnLogin" style="width:100%;padding:12px;font-size:15px;">解锁控制后台</button>
+    </div>
+  </div>
+
+  <div class="wrap">
+    <header class="topbar">
+      <div class="brand">
+        <img src="assets/bounty-ai/icon-192.png" alt="" />
+        <div>
+          <h1>赏金女王 · 多账号控制后台</h1>
+          <p>点击任意注册账号即可管理余额、订单与运营参数</p>
+        </div>
+      </div>
+      <div class="top-actions">
+        <span class="status-pill"><span class="dot"></span><span id="totalAcctBadge">已注册 0 个账号</span></span>
+        <a class="link-btn" href="/" target="_blank">打开纯净前台</a>
+        <button class="btn" id="btnLogout" style="padding:8px 12px;font-size:12.5px;">退出</button>
+      </div>
+    </header>
+
+    <!-- Registered Accounts Roster -->
+    <section class="card">
+      <h2>
+        <span>已注册玩家账号列表（点击选中管控）</span>
+        <small id="selTargetHint">当前选中：暂无账号</small>
+      </h2>
+      <div class="acct-list" id="acctList">
+        <div style="color:#9e8fb5;padding:18px;grid-column:1/-1;text-align:center;">等待玩家在前台注册账号（注册即送 ¥5.00）...</div>
+      </div>
+    </section>
+
+    <!-- Selected Player Live KPI -->
+    <section class="kpi-grid">
+      <div class="kpi"><span>选中账号</span><strong id="kUser">—</strong></div>
+      <div class="kpi"><span>当前余额</span><strong id="kBal">¥0.00</strong></div>
+      <div class="kpi"><span>当前单注</span><strong id="kBet">¥0.00</strong></div>
+      <div class="kpi"><span>累计充值</span><strong id="kTotalDeposit">¥0.00</strong></div>
+      <div class="kpi"><span>累计转数</span><strong id="kSpins">0</strong></div>
+      <div class="kpi"><span>总投 / 总派</span><strong id="kTotFlow" style="font-size:15px;">¥0 / ¥0</strong></div>
+      <div class="kpi"><span>实测 RTP</span><strong id="kRtp">0.0%</strong></div>
+    </section>
+
+    <div class="grid-2">
+      <!-- 1. 账户余额管理 -->
+      <section class="card">
+        <h2><span>选中账号余额管理</span><small>秒级同步至该玩家客户端</small></h2>
+        <div class="chip-grid" id="quickTopupGrid">
+          <button class="btn" data-add="100">+¥100</button>
+          <button class="btn" data-add="500">+¥500</button>
+          <button class="btn" data-add="1000">+¥1,000</button>
+          <button class="btn" data-add="5000">+¥5,000</button>
+          <button class="btn" data-add="10000">+¥10,000</button>
+          <button class="btn gold" data-add="50000">+¥50,000</button>
+        </div>
+        <div class="input-row">
+          <div class="input-box">
+            <span>¥</span>
+            <input type="number" id="amtInput" min="0" step="any" placeholder="输入自定义金额（如 2000）" />
+          </div>
+        </div>
+        <div class="chip-grid">
+          <button class="btn gold" id="btnAddBal">增加余额</button>
+          <button class="btn blue" id="btnSubBal">扣除余额</button>
+          <button class="btn" id="btnSetBal">设为该余额</button>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:4px;">
+          <button class="btn red" id="btnResetZero">余额归零</button>
+          <button class="btn" id="btnClearHist">清空流水</button>
+          <button class="btn red" id="btnDeleteUser">删除该号</button>
+        </div>
+      </section>
+
+      <!-- 2. 动态返还与运营参数 -->
+      <section class="card">
+        <h2><span>动态返还与运营参数</span><small>可单控或一键同步全员</small></h2>
+        <div class="wave-pill" id="waveMonitor">
+          <span id="wvPhaseTxt">当前运营周期：新周期开始</span>
+          <button class="btn" id="btnResetWave" style="padding:4px 10px;font-size:11.5px;">重置周期</button>
+          <div class="wv-meta">
+            <span id="wvLiveRates">胜率 40% · 大爆 14%</span>
+            <span id="wvAnchors">成本 ¥100 · 巅峰 ¥100</span>
+            <span id="wvRescueInfo">连续未盈利 0 把 · 保护触发 0 次</span>
+          </div>
+          <div style="width:100%;display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:4px;" id="luckTierGrid">
+            <button class="btn" data-tier="normal" style="padding:6px 4px;font-size:11.5px;">常规账号 (99%)</button>
+            <button class="btn blue" data-tier="lucky_profit" style="padding:6px 4px;font-size:11.5px;">幸运账号 (1%)</button>
+            <button class="btn gold" data-tier="steady_profit" style="padding:6px 4px;font-size:11.5px;">旗舰账号 (0.1%)</button>
+          </div>
+        </div>
+        <div class="rtp-grid" id="rtpGrid">
+          <button class="rtp-btn full" data-rtp="dynamic">动态返还模式（40% 起 · 最高封顶 2× · 自动平衡）</button>
+          <button class="rtp-btn" data-rtp="ultralow">低返还模式 (~15%)</button>
+          <button class="rtp-btn" data-rtp="low">稳健模式 (~45%)</button>
+          <button class="rtp-btn" data-rtp="normal">标准模式 (~92%)</button>
+          <button class="rtp-btn" data-rtp="high">高返还模式 (~160%)</button>
+        </div>
+        <div class="slider-row">
+          <span>动态初始胜率</span>
+          <input type="range" id="rngBaseWinRate" min="15" max="70" value="40" />
+          <strong id="lblBaseWinRate">40%</strong>
+        </div>
+        <div class="slider-row">
+          <span>周期最高上限</span>
+          <input type="range" id="rngHoneymoonPct" min="20" max="100" step="5" value="75" />
+          <strong id="lblHoneymoonPct">+75%</strong>
+        </div>
+        <div class="slider-row">
+          <span>低余额保护线</span>
+          <input type="range" id="rngRescueFloor" min="10" max="100" step="5" value="20" />
+          <strong id="lblRescueFloor">¥20</strong>
+        </div>
+        <div class="slider-row">
+          <span>保护触发次数</span>
+          <input type="range" id="rngMaxRescues" min="0" max="6" step="1" value="2" />
+          <strong id="lblMaxRescues">2 次</strong>
+        </div>
+        <label class="switch-row">
+          <span>开启低余额保护（关闭则保护用完后按正常概率运行）</span>
+          <input type="checkbox" id="chkNeverZero" />
+        </label>
+        <div class="slider-row">
+          <span>胜率调整</span>
+          <input type="range" id="rngSuppressWin" min="0" max="95" value="86" />
+          <strong id="lblSuppressWin">86%</strong>
+        </div>
+        <div class="slider-row">
+          <span>夺宝触发调整</span>
+          <input type="range" id="rngSuppressFs" min="0" max="98" value="94" />
+          <strong id="lblSuppressFs">94%</strong>
+        </div>
+        <div class="slider-row">
+          <span>女王翻盘概率</span>
+          <input type="range" id="rngMiracle" min="0" max="40" value="8" />
+          <strong id="lblMiracle">8%</strong>
+        </div>
+        <div class="slider-row">
+          <span>单注最高上限</span>
+          <input type="range" id="rngMaxBet" min="50" max="2000" step="50" value="500" />
+          <strong id="lblMaxBet">¥500</strong>
+        </div>
+        <label class="switch-row">
+          <span>允许该账号显示「买免费 (75×)」按钮</span>
+          <input type="checkbox" id="chkBuyFs" checked />
+        </label>
+        <button class="btn" id="btnApplyAllCfg" style="font-size:12.5px;">将以上参数应用到全部账号及新注册默认</button>
+      </section>
+
+      <!-- 3. 远程指令 & 全厅广播 -->
+      <section class="card">
+        <h2><span>远程指令（该账号下一把生效）</span><small>服务端配置，下一把生效</small></h2>
+        <div class="queue-banner">
+          <span id="queueStateTxt">待执行指令：无（自然随机）</span>
+          <button class="btn" id="btnCancelCmd" style="padding:4px 10px;font-size:11.5px;">清除</button>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+          <button class="btn gold" data-cmd="force_fs">下把必出 3 夺宝</button>
+          <button class="btn purple" data-cmd="force_miracle">下把女王开枪翻盘</button>
+          <button class="btn blue" data-cmd="force_cascade">下把高倍连消爆分</button>
+          <button class="btn red" data-cmd="force_dead">强制下一把空转</button>
+        </div>
+        <div style="border-top:1px solid rgba(255,255,255,0.07);padding-top:10px;display:flex;flex-direction:column;gap:8px;">
+          <div style="font-size:12.5px;font-weight:800;color:#ffe484;">向所有在线玩家推送顶部全厅播报</div>
+          <div class="input-row">
+            <div class="input-box">
+              <input type="text" id="broadcastInput" placeholder="例如：#08号机 · 玩家 88**99 刚刚赢得 ¥36,800.00" />
+            </div>
+            <button class="btn gold" id="btnBroadcast" style="white-space:nowrap;">全员推送</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 4. 该账号实时流水监控 -->
+      <section class="card">
+        <h2><span>选中账号实时流水监控</span><small>最新 30 笔自动刷新</small></h2>
+        <div class="log-list" id="logList">
+          <div style="color:#9e8fb5;text-align:center;padding:24px;">暂无游戏流水记录</div>
+        </div>
+      </section>
+    </div>
+
+    <!-- 真实资金订单：充值 / 提现审核 -->
+    <section class="card" id="paymentCard">
+      <h2><span>真实资金订单 · 充值 / 提现</span><small id="paySummaryText">加载中...</small></h2>
+      <div class="chip-grid" style="align-items:center;">
+        <button class="btn gold" id="btnPayRefresh">刷新订单</button>
+        <span class="status-pill"><span class="dot" id="payModeDot"></span><span id="payModeText">支付通道：—</span></span>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px;">
+        <div>
+          <div style="font-size:13px;font-weight:900;color:#ffe484;margin-bottom:7px;">充值订单 <span id="depCount" style="color:#a698ba;font-weight:700;"></span></div>
+          <div class="pay-admin-list" id="depositList"></div>
+        </div>
+        <div>
+          <div style="font-size:13px;font-weight:900;color:#ffe484;margin-bottom:7px;">提现订单 <span id="wdCount" style="color:#a698ba;font-weight:700;"></span></div>
+          <div class="pay-admin-list" id="withdrawList"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 源码与数据一键下载保存到本地 -->
+    <section class="card">
+      <h2><span>项目源码 &amp; 账号数据本地保存</span><small>点击直接下载到手机或电脑</small></h2>
+      <div class="chip-grid">
+        <button class="btn gold" id="btnDlFull">下载完整可运行包 (.zip)</button>
+        <button class="btn blue" id="btnDlSource">下载纯源码轻量包 (.zip)</button>
+        <button class="btn" id="btnDlData">下载实时账号数据 (.json)</button>
+      </div>
+    </section>
+
+    <div class="foot-note">赏金女王运营后台 · 仅限授权管理员使用 · 充值/提现订单由支付通道自动同步</div>
+  </div>
+
+  <div class="toast" id="toast">已同步</div>
+
+  <script>
+    (() => {
+      const TOKEN_KEY = "qob_admin_tok_v2";
+      const RTP_DEFAULTS = {
+        dynamic:  { baseWinRate: 40, honeymoonPct: 75, rescueFloor: 20, maxRescues: 2, neverZero: false, suppressWin: 86, suppressFs: 94, miracle: 6 },
+        ultralow: { suppressWin: 86, suppressFs: 94, miracle: 4 },
+        low:      { suppressWin: 56, suppressFs: 72, miracle: 6 },
+        normal:   { suppressWin: 0,  suppressFs: 0,  miracle: 8 },
+        high:     { suppressWin: 0,  suppressFs: 0,  miracle: 16 },
+      };
+
+      const fmtMoney = n => "¥" + (Number(n) || 0).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      const $ = id => document.getElementById(id);
+
+      let adminToken = sessionStorage.getItem(TOKEN_KEY) || "";
+      let selectedUser = "";
+      let lastGlobalCfg = { rtpMode: "dynamic", baseWinRate: 40, honeymoonPct: 75, rescueFloor: 20, maxRescues: 2, neverZero: false, suppressWin: 86, suppressFs: 94, miracle: 6, maxBet: 500, allowBuyFs: true, nextSpinCmd: null };
+      let pollTimer = null;
+
+      let toastT = null;
+      function showToast(msg) {
+        const el = $("toast");
+        el.textContent = msg;
+        el.classList.add("show");
+        clearTimeout(toastT);
+        toastT = setTimeout(() => el.classList.remove("show"), 1800);
+      }
+
+      async function apiFetch(url, opts = {}) {
+        const headers = { "Content-Type": "application/json", ...(opts.headers || {}) };
+        if (adminToken) headers["X-Admin-Token"] = adminToken;
+        const r = await fetch(url, { ...opts, headers });
+        if (r.status === 401) {
+          adminToken = "";
+          sessionStorage.removeItem(TOKEN_KEY);
+          $("loginGate").classList.remove("hidden");
+          throw new Error("unauthorized");
+        }
+        return r.json();
+      }
+
+      const escHtml = value => String(value == null ? "" : value).replace(/[&<>"']/g, ch => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      }[ch]));
+      const PAY_STATUS_TEXT = {
+        pending: "待处理", paid: "已完成", expired: "已过期", failed: "失败",
+        closed: "已关闭", processing: "处理中", rejected: "已驳回"
+      };
+      const channelText = key => key === "alipay" ? "支付宝" : (key === "wechat" ? "微信支付" : (key || ""));
+      const fmtTime = ms => {
+        const n = Number(ms) || 0;
+        if (!n) return "—";
+        try { return new Date(n).toLocaleString("zh-CN", { hour12: false }); } catch (_) { return String(n); }
+      };
+      function payBadge(status) {
+        const key = ["paid", "pending", "processing", "failed", "closed"].includes(status) ? status : "failed";
+        return `<span class="pay-badge ${key}">${escHtml(PAY_STATUS_TEXT[status] || status || "未知")}</span>`;
+      }
+
+      function renderPayments(data) {
+        const stats = data.stats || {};
+        const cfg = data.config || {};
+        const channels = cfg.channels || {};
+        const aliOn = !!(channels.alipay && channels.alipay.deposit && channels.alipay.deposit.enabled);
+        const wxOn = !!(channels.wechat && channels.wechat.deposit && channels.wechat.deposit.enabled);
+        $("paySummaryText").textContent = `今日充值 ${fmtMoney(stats.todayDeposit)} · 今日提现 ${fmtMoney(stats.todayWithdraw)} · 累计充值 ${fmtMoney(stats.totalDeposit)} · 待处理提现 ${Number(stats.pendingWithdrawals || 0) + Number(stats.processingWithdrawals || 0)} 笔`;
+        $("payModeText").textContent = `支付通道：${cfg.enabled ? (cfg.mode || "已接入") : "未配置"} · 支付宝${aliOn ? "可用" : "未开通"} · 微信${wxOn ? "可用" : "未开通"}`;
+        $("payModeDot").classList.toggle("off", !cfg.enabled);
+
+        const deposits = data.deposits || [];
+        const withdrawals = data.withdrawals || [];
+        $("depCount").textContent = `(${deposits.length})`;
+        $("wdCount").textContent = `(${withdrawals.length})`;
+
+        $("depositList").innerHTML = deposits.length ? deposits.map(o => {
+          const actions = [];
+          if (o.status === "pending" || o.status === "expired") {
+            actions.push(`<button class="btn gold" data-pay-kind="deposit" data-pay-id="${escHtml(o.id)}" data-pay-action="mark_paid">补单入账</button>`);
+            actions.push(`<button class="btn" data-pay-kind="deposit" data-pay-id="${escHtml(o.id)}" data-pay-action="close">关闭订单</button>`);
+          }
+          const note = o.paidAt
+            ? `入账时间 ${fmtTime(o.paidAt)}${o.paidSource ? " · 来源 " + escHtml(o.paidSource) : ""}`
+            : (o.error ? "备注：" + escHtml(o.error) : "等待支付回调");
+          return `<div class="pay-admin-item">
+            <div class="pay-admin-top">
+              <strong>${escHtml(o.username)} · ${escHtml(channelText(o.channel))}</strong>
+              <span class="pay-admin-amount">${fmtMoney(o.amount)}</span>
+            </div>
+            <div class="pay-admin-meta">订单 ${escHtml(o.id)} · ${payBadge(o.status)} · ${escHtml(o.provider || "")} · ${fmtTime(o.createdAt)}</div>
+            <div class="pay-admin-meta">${note}</div>
+            ${actions.length ? `<div class="pay-admin-actions">${actions.join("")}</div>` : ""}
+          </div>`;
+        }).join("") : `<div style="color:#9e8fb5;text-align:center;padding:18px;">暂无充值订单</div>`;
+
+        $("withdrawList").innerHTML = withdrawals.length ? withdrawals.map(w => {
+          const actions = [];
+          if (w.status === "processing") {
+            actions.push(`<button class="btn blue" data-pay-kind="withdraw" data-pay-id="${escHtml(w.id)}" data-pay-action="refresh">刷新状态</button>`);
+          }
+          if (w.status === "pending" || w.status === "processing") {
+            actions.push(`<button class="btn gold" data-pay-kind="withdraw" data-pay-id="${escHtml(w.id)}" data-pay-action="approve">确认已打款</button>`);
+            actions.push(`<button class="btn red" data-pay-kind="withdraw" data-pay-id="${escHtml(w.id)}" data-pay-action="reject">驳回并退款</button>`);
+          }
+          return `<div class="pay-admin-item">
+            <div class="pay-admin-top">
+              <strong>${escHtml(w.username)} · ${escHtml(channelText(w.channel))}</strong>
+              <span class="pay-admin-amount">${fmtMoney(w.netAmount)}</span>
+            </div>
+            <div class="pay-admin-meta">订单 ${escHtml(w.id)} · ${payBadge(w.status)} · ${escHtml(w.provider || "")} · ${fmtTime(w.createdAt)}</div>
+            <div class="pay-admin-meta">申请 ${fmtMoney(w.amount)} · 手续费 ${fmtMoney(w.fee)} · 到账 ${fmtMoney(w.netAmount)}</div>
+            <div class="pay-admin-meta">收款账号 ${escHtml(w.account)} · 姓名 ${escHtml(w.realName || "—")}</div>
+            ${w.transferNo ? `<div class="pay-admin-meta">通道单号 ${escHtml(w.transferNo)}</div>` : ""}
+            ${w.error ? `<div class="pay-admin-meta" style="color:#fca5a5;">备注：${escHtml(w.error)}</div>` : ""}
+            ${actions.length ? `<div class="pay-admin-actions">${actions.join("")}</div>` : ""}
+          </div>`;
+        }).join("") : `<div style="color:#9e8fb5;text-align:center;padding:18px;">暂无提现订单</div>`;
+      }
+
+      async function loadPayments() {
+        try {
+          const data = await apiFetch("/api/admin/payments");
+          if (data && data.ok !== false) renderPayments(data);
+        } catch (_) {}
+      }
+
+      async function reviewPayment(kind, id, action) {
+        const tips = {
+          mark_paid: "确认将这笔充值订单手动入账？",
+          close: "确认关闭这笔充值订单？",
+          approve: "确认已向该玩家打款？此操作会完成提现订单。",
+          reject: "确认驳回该提现申请并退回余额？",
+          refresh: "确认向支付通道查询这笔提现的最新状态？"
+        };
+        if (!confirm(tips[action] || "确认执行该操作？")) return;
+        try {
+          const r = await apiFetch("/api/admin/payment/review", {
+            method: "POST",
+            body: JSON.stringify({ kind, id, action })
+          });
+          if (r.ok === false) throw new Error(r.error || "操作失败");
+          showToast("订单状态已更新");
+          await loadPayments();
+          pollState();
+        } catch (e) {
+          showToast(e.message || "操作失败");
+        }
+      }
+
+      function renderState(data) {
+        const accounts = data.accounts || [];
+        const sel = data.selected || null;
+        if (data.globalCfg) lastGlobalCfg = data.globalCfg;
+        if (sel) selectedUser = sel.username;
+        else if (!accounts.length) selectedUser = "";
+
+        const onlineN = accounts.filter(a => a.online).length;
+        $("totalAcctBadge").textContent = `已注册 ${accounts.length} 人 · ${onlineN} 人在线`;
+        $("selTargetHint").textContent = selectedUser ? `当前管控目标：${selectedUser}` : "当前选中：暂无账号";
+
+        if (accounts.length === 0) {
+          $("acctList").innerHTML = `<div style="color:#9e8fb5;padding:18px;grid-column:1/-1;text-align:center;">等待玩家在前台注册账号（注册即送 ¥5.00）...</div>`;
+        } else {
+          $("acctList").innerHTML = accounts.map(a => {
+            const ws = a.waveState || {};
+            const wTag = a.rtpMode === "dynamic" ? (ws.lastLabel || "动态波浪") : a.rtpMode;
+            return `
+            <div class="acct-card ${a.username === selectedUser ? "selected" : ""}" data-u="${a.username}">
+              <div class="acct-top">
+                <span class="acct-name"><span class="dot ${a.online ? "" : "off"}"></span>${a.username}</span>
+                <span class="acct-bal">${fmtMoney(a.balance)}</span>
+              </div>
+              <div class="acct-meta">
+                <span>#${String(a.currentMachineId).padStart(2,"0")} · ${a.spins}转 · RTP ${a.rtp.toFixed(0)}%</span>
+                <span style="color:#e9d5ff;">${wTag}</span>
+              </div>
+            </div>
+          `;
+          }).join("");
+        }
+
+        const cfg = sel ? sel.cfg : lastGlobalCfg;
+        const ws = (sel && sel.waveState) ? sel.waveState : { phase: "honeymoon", costBasis: 100, peakBal: 100, noProfitStreak: 0, rescueCount: 0, liveWinRate: 40, liveBigRate: 14, lastLabel: "新周期开始 (40%)" };
+        const st = sel ? (sel.stats || {}) : { spins: 0, totalBet: 0, totalWin: 0 };
+        const tb = st.totalBet || 0, tw = st.totalWin || 0;
+        const rtp = tb > 0 ? (tw / tb * 100) : 0;
+
+        $("kUser").textContent = sel ? `${sel.username} (#${String(sel.currentMachineId || 7).padStart(2,"0")})` : "—";
+        $("kBal").textContent = fmtMoney(sel ? sel.balance : 0);
+        $("kTotalDeposit").textContent = fmtMoney(sel ? (sel.totalDeposit || 0) : 0);
+        $("kBet").textContent = fmtMoney(sel ? sel.currentBetVal : 0);
+        $("kSpins").textContent = String(st.spins || 0);
+        $("kTotFlow").textContent = `¥${Math.round(tb)} / ¥${Math.round(tw)}`;
+        const kRtp = $("kRtp");
+        kRtp.textContent = rtp.toFixed(1) + "%";
+        kRtp.className = rtp > 100 ? "red" : (tb > 0 ? "green" : "");
+
+        const tierNames = { normal: "常规账号", lucky_profit: "幸运账号", steady_profit: "旗舰账号" };
+        const curTier = ws.luckTier || "normal";
+        $("wvPhaseTxt").textContent = `运营周期 [${tierNames[curTier] || curTier}]：${ws.lastLabel || ws.phase}`;
+        $("wvLiveRates").textContent = `实时胜率 ${Math.round(ws.liveWinRate ?? 40)}% · 大爆 ${Math.round(ws.liveBigRate ?? 14)}%`;
+        $("wvAnchors").textContent = `成本 ${fmtMoney(ws.costBasis || 100)} · 巅峰 ${fmtMoney(ws.peakBal || 100)}`;
+        $("wvRescueInfo").textContent = `连续未盈利 ${ws.noProfitStreak || 0} 把 · 保护触发 ${ws.rescueCount || 0} 次`;
+        document.querySelectorAll("#luckTierGrid [data-tier]").forEach(b => {
+          b.style.outline = b.dataset.tier === curTier ? "2px solid #ffe478" : "none";
+          b.style.opacity = b.dataset.tier === curTier ? "1" : "0.58";
+        });
+
+        document.querySelectorAll(".rtp-btn").forEach(b => b.classList.toggle("active", b.dataset.rtp === cfg.rtpMode));
+        const bwr = cfg.baseWinRate ?? 40;
+        const hp = cfg.honeymoonPct ?? 75;
+        const rf = cfg.rescueFloor ?? 20;
+        const mr = cfg.maxRescues ?? 2;
+        $("rngBaseWinRate").value = bwr; $("lblBaseWinRate").textContent = bwr + "%";
+        $("rngHoneymoonPct").value = hp; $("lblHoneymoonPct").textContent = "+" + hp + "%";
+        $("rngRescueFloor").value = rf;  $("lblRescueFloor").textContent = "¥" + rf;
+        $("rngMaxRescues").value = mr;   $("lblMaxRescues").textContent = mr + " 次";
+        $("chkNeverZero").checked = cfg.neverZero === true;
+        $("rngSuppressWin").value = cfg.suppressWin; $("lblSuppressWin").textContent = cfg.suppressWin + "%";
+        $("rngSuppressFs").value = cfg.suppressFs;   $("lblSuppressFs").textContent = cfg.suppressFs + "%";
+        $("rngMiracle").value = cfg.miracle;         $("lblMiracle").textContent = cfg.miracle + "%";
+        $("rngMaxBet").value = cfg.maxBet || 500;    $("lblMaxBet").textContent = "¥" + (cfg.maxBet || 500);
+        $("chkBuyFs").checked = cfg.allowBuyFs !== false;
+
+        const cmdMap = {
+          force_fs: "下把必出 3 夺宝（进三选一）",
+          force_miracle: "下把触发女王开枪翻盘",
+          force_cascade: "下把必出高倍连消爆分",
+          force_dead: "强制下把空转吃分"
+        };
+        $("queueStateTxt").textContent = "待执行指令：" + (cfg.nextSpinCmd ? (cmdMap[cfg.nextSpinCmd] || cfg.nextSpinCmd) : "无（自然随机）");
+
+        const logs = sel && Array.isArray(sel.historyLog) ? sel.historyLog : [];
+        if (logs.length === 0) {
+          $("logList").innerHTML = `<div style="color:#9e8fb5;text-align:center;padding:24px;">暂无游戏流水记录</div>`;
+        } else {
+          $("logList").innerHTML = logs.map(h => `
+            <div class="log-row">
+              <span>${h.time} · 押 ${fmtMoney(h.stake)} ${h.tag ? `<b style="color:#ffe478">· ${h.tag}</b>` : ""}</span>
+              <strong style="color:${h.win > 0 ? "#4ade80" : "#9ca3af"}">${h.win > 0 ? "+" + fmtMoney(h.win) : "¥0.00"}</strong>
+            </div>
+          `).join("");
+        }
+      }
+
+      async function pollState() {
+        if (!adminToken) return;
+        try {
+          const q = selectedUser ? `?user=${encodeURIComponent(selectedUser)}` : "";
+          const data = await apiFetch("/api/admin/state" + q);
+          renderState(data);
+        } catch (_) {}
+      }
+
+      async function sendCmd(action, payload = {}, toastMsg = "") {
+        if (action !== "broadcast" && !selectedUser) {
+          showToast("请先点击上方账号列表选中一个玩家！");
+          return;
+        }
+        try {
+          const res = await apiFetch("/api/admin/cmd", {
+            method: "POST",
+            body: JSON.stringify({ username: selectedUser, action, payload })
+          });
+          if (res.ok) {
+            if (toastMsg) showToast(toastMsg);
+            if (action === "delete_user") selectedUser = "";
+            pollState();
+          } else if (res.error) {
+            showToast(res.error);
+          }
+        } catch (_) {}
+      }
+
+      async function updateCfg(patch, toastMsg = "", applyAll = false) {
+        const target = applyAll ? "__all__" : (selectedUser || "__all__");
+        try {
+          const res = await apiFetch("/api/admin/cfg", {
+            method: "POST",
+            body: JSON.stringify({ username: target, ...patch })
+          });
+          if (res.ok) {
+            if (toastMsg) showToast(toastMsg);
+            pollState();
+          }
+        } catch (_) {}
+      }
+
+      $("acctList").addEventListener("click", e => {
+        const card = e.target.closest(".acct-card");
+        if (!card) return;
+        selectedUser = card.dataset.u;
+        pollState();
+        showToast(`已切换管控目标：${selectedUser}`);
+      });
+
+      async function doLogin() {
+        const pw = $("loginPwd").value;
+        $("loginErr").textContent = "";
+        try {
+          const r = await fetch("/api/admin/login", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ password: pw })
+          });
+          const data = await r.json();
+          if (r.ok && data.ok && data.token) {
+            adminToken = data.token;
+            sessionStorage.setItem(TOKEN_KEY, adminToken);
+            $("loginGate").classList.add("hidden");
+            $("loginPwd").value = "";
+            pollState();
+            loadPayments();
+            if (!pollTimer) pollTimer = setInterval(pollState, 1000);
+          } else {
+            $("loginErr").textContent = data.error || "密码错误";
+          }
+        } catch (_) {
+          $("loginErr").textContent = "无法连接后端服务";
+        }
+      }
+
+      $("btnLogin").addEventListener("click", doLogin);
+      $("loginPwd").addEventListener("keydown", e => { if (e.key === "Enter") doLogin(); });
+      $("btnLogout").addEventListener("click", () => {
+        adminToken = ""; sessionStorage.removeItem(TOKEN_KEY);
+        $("loginGate").classList.remove("hidden");
+      });
+
+      $("quickTopupGrid").addEventListener("click", e => {
+        const b = e.target.closest("[data-add]");
+        if (!b) return;
+        const amt = Number(b.dataset.add);
+        sendCmd("add_balance", { amount: amt }, `已为 [${selectedUser}] 增加余额 +${fmtMoney(amt)}`);
+      });
+      $("btnAddBal").addEventListener("click", () => {
+        const amt = Math.round(Number($("amtInput").value) * 100) / 100;
+        if (!isFinite(amt) || amt <= 0) { showToast("请输入大于 0 的金额"); return; }
+        $("amtInput").value = "";
+        sendCmd("add_balance", { amount: amt }, `已为 [${selectedUser}] 增加余额 +${fmtMoney(amt)}`);
+      });
+      $("btnSubBal").addEventListener("click", () => {
+        const amt = Math.round(Number($("amtInput").value) * 100) / 100;
+        if (!isFinite(amt) || amt <= 0) { showToast("请输入大于 0 的扣除金额"); return; }
+        $("amtInput").value = "";
+        sendCmd("sub_balance", { amount: amt }, `已为 [${selectedUser}] 扣除余额 -${fmtMoney(amt)}`);
+      });
+      $("btnSetBal").addEventListener("click", () => {
+        const amt = Math.round(Number($("amtInput").value) * 100) / 100;
+        if (!isFinite(amt) || amt < 0) { showToast("请输入有效余额"); return; }
+        $("amtInput").value = "";
+        sendCmd("set_balance", { amount: amt }, `已将 [${selectedUser}] 余额设为 ${fmtMoney(amt)}`);
+      });
+      $("btnResetZero").addEventListener("click", () => sendCmd("reset_zero", {}, `已重置 [${selectedUser}] 余额为 ¥0.00`));
+      $("btnClearHist").addEventListener("click", () => sendCmd("clear_history", {}, `已清空 [${selectedUser}] 流水记录`));
+      $("btnDeleteUser").addEventListener("click", () => {
+        if (!selectedUser) return;
+        if (confirm(`确认删除账号「${selectedUser}」及其所有数据？`)) {
+          sendCmd("delete_user", {}, `已删除账号 ${selectedUser}`);
+        }
+      });
+
+      $("btnResetWave").addEventListener("click", () => {
+        sendCmd("reset_wave", {}, `已重置 [${selectedUser}] 运营周期`);
+      });
+
+      $("luckTierGrid").addEventListener("click", e => {
+        const b = e.target.closest("[data-tier]");
+        if (!b) return;
+        const tier = b.dataset.tier;
+        sendCmd("set_luck_tier", { tier }, `已将 [${selectedUser}] 设为：${b.textContent.trim()}`);
+      });
+
+      $("rtpGrid").addEventListener("click", e => {
+        const b = e.target.closest(".rtp-btn");
+        if (!b) return;
+        const mode = b.dataset.rtp;
+        const d = RTP_DEFAULTS[mode];
+        updateCfg({ rtpMode: mode, ...d }, `已切换运营模式：${b.textContent.trim()}`);
+      });
+
+      function bindSlider(id, key, labelFn) {
+        $(id).addEventListener("change", () => updateCfg({ [key]: Number($(id).value) }, `已更新：${labelFn(Number($(id).value))}`));
+        $(id).addEventListener("input", () => {
+          const val = Number($(id).value);
+          if (key === "maxBet") $("lblMaxBet").textContent = "¥" + val;
+          else if (key === "baseWinRate") $("lblBaseWinRate").textContent = val + "%";
+          else if (key === "honeymoonPct") $("lblHoneymoonPct").textContent = "+" + val + "%";
+          else if (key === "rescueFloor") $("lblRescueFloor").textContent = "¥" + val;
+          else if (key === "maxRescues") $("lblMaxRescues").textContent = val + " 次";
+          else if (key === "suppressWin") $("lblSuppressWin").textContent = val + "%";
+          else if (key === "suppressFs") $("lblSuppressFs").textContent = val + "%";
+          else if (key === "miracle") $("lblMiracle").textContent = val + "%";
+        });
+      }
+      bindSlider("rngBaseWinRate",  "baseWinRate",  v => `初始胜率 ${v}%`);
+      bindSlider("rngHoneymoonPct", "honeymoonPct", v => `周期目标 +${v}%`);
+      bindSlider("rngRescueFloor",  "rescueFloor",  v => `保护线 ¥${v}`);
+      bindSlider("rngMaxRescues",   "maxRescues",   v => `保护次数 ${v} 次`);
+      bindSlider("rngSuppressWin",  "suppressWin",  v => `胜率调整 ${v}%`);
+      bindSlider("rngSuppressFs",   "suppressFs",   v => `夺宝触发调整 ${v}%`);
+      bindSlider("rngMiracle",      "miracle",      v => `翻盘概率 ${v}%`);
+      bindSlider("rngMaxBet",       "maxBet",       v => `单注上限 ¥${v}`);
+
+      $("chkNeverZero").addEventListener("change", () => {
+        const v = $("chkNeverZero").checked;
+        updateCfg({ neverZero: v }, v ? "已开启低余额保护" : "已关闭低余额保护");
+      });
+
+      $("chkBuyFs").addEventListener("change", () => {
+        const v = $("chkBuyFs").checked;
+        updateCfg({ allowBuyFs: v }, v ? "已开启「买免费」按钮" : "已隐藏「买免费」按钮");
+      });
+
+      $("btnApplyAllCfg").addEventListener("click", () => {
+        const activeBtn = document.querySelector(".rtp-btn.active");
+        const mode = activeBtn ? activeBtn.dataset.rtp : "dynamic";
+        updateCfg({
+          rtpMode: mode,
+          baseWinRate: Number($("rngBaseWinRate").value),
+          honeymoonPct: Number($("rngHoneymoonPct").value),
+          rescueFloor: Number($("rngRescueFloor").value),
+          maxRescues: Number($("rngMaxRescues").value),
+          neverZero: $("chkNeverZero").checked,
+          suppressWin: Number($("rngSuppressWin").value),
+          suppressFs: Number($("rngSuppressFs").value),
+          miracle: Number($("rngMiracle").value),
+          maxBet: Number($("rngMaxBet").value),
+          allowBuyFs: $("chkBuyFs").checked
+        }, "已同步当前运营参数到全部账号及新注册默认！", true);
+      });
+
+      document.querySelectorAll("[data-cmd]").forEach(b => {
+        b.addEventListener("click", () => {
+          if (!selectedUser) { showToast("请先选中一个玩家账号"); return; }
+          updateCfg({ nextSpinCmd: b.dataset.cmd }, `已为 [${selectedUser}] 排入指令：${b.textContent.trim()}`);
+        });
+      });
+      $("btnCancelCmd").addEventListener("click", () => {
+        if (!selectedUser) return;
+        updateCfg({ nextSpinCmd: null }, "已清除待执行指令");
+      });
+
+      $("btnBroadcast").addEventListener("click", () => {
+        const text = $("broadcastInput").value.trim();
+        if (!text) { showToast("请先输入播报内容"); return; }
+        $("broadcastInput").value = "";
+        sendCmd("broadcast", { text }, "已向全员推送大厅播报");
+      });
+
+      $("btnPayRefresh").addEventListener("click", () => {
+        showToast("正在刷新资金订单...");
+        loadPayments();
+      });
+      $("paymentCard").addEventListener("click", e => {
+        const btn = e.target.closest("[data-pay-action]");
+        if (!btn) return;
+        reviewPayment(btn.dataset.payKind, btn.dataset.payId, btn.dataset.payAction);
+      });
+
+      function triggerAdminDownload(kind, label) {
+        if (!adminToken) { showToast("请先登录后台"); return; }
+        showToast(`开始下载：${label}`);
+        window.location.href = `/api/admin/download?type=${encodeURIComponent(kind)}&token=${encodeURIComponent(adminToken)}`;
+      }
+      $("btnDlFull").addEventListener("click", () => triggerAdminDownload("full", "完整可运行项目包 (.zip)"));
+      $("btnDlSource").addEventListener("click", () => triggerAdminDownload("source", "纯源码轻量包 (.zip)"));
+      $("btnDlData").addEventListener("click", () => triggerAdminDownload("data", "实时账号数据备份 (.json)"));
+
+      if (adminToken) {
+        apiFetch("/api/admin/state").then(data => {
+          $("loginGate").classList.add("hidden");
+          renderState(data);
+          loadPayments();
+          pollTimer = setInterval(pollState, 1000);
+        }).catch(() => {});
+      }
+      setInterval(() => { if (adminToken) loadPayments(); }, 5000);
+    })();
+  </script>
+</body>
+</html>

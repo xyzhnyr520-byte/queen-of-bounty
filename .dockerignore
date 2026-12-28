@@ -1,0 +1,14 @@
+.env
+data/
+keys/
+__pycache__/
+*.pyc
+*.zip
+*.tar.gz
+.git/
+assets/audio/
+assets/bounty/
+assets/bounty-exact/
+assets/bounty-ai/audio/
+assets/bounty-ai/video-audio/
+queen-of-bounty-video.html

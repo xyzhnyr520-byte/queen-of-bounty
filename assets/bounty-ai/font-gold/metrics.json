@@ -1,0 +1,89 @@
+{
+  "nomHeight": 160,
+  "glyphs": {
+    "0": {
+      "file": "assets/bounty-ai/font-gold/glyph_0.png",
+      "w": 119,
+      "h": 161,
+      "bottomOffset": 1.57
+    },
+    "1": {
+      "file": "assets/bounty-ai/font-gold/glyph_1.png",
+      "w": 76,
+      "h": 158,
+      "bottomOffset": -1.02
+    },
+    "2": {
+      "file": "assets/bounty-ai/font-gold/glyph_2.png",
+      "w": 111,
+      "h": 159,
+      "bottomOffset": -1.02
+    },
+    "3": {
+      "file": "assets/bounty-ai/font-gold/glyph_3.png",
+      "w": 110,
+      "h": 162,
+      "bottomOffset": 2.22
+    },
+    "4": {
+      "file": "assets/bounty-ai/font-gold/glyph_4.png",
+      "w": 119,
+      "h": 159,
+      "bottomOffset": -1.02
+    },
+    "5": {
+      "file": "assets/bounty-ai/font-gold/glyph_5.png",
+      "w": 108,
+      "h": 163,
+      "bottomOffset": 0.93
+    },
+    "6": {
+      "file": "assets/bounty-ai/font-gold/glyph_6.png",
+      "w": 114,
+      "h": 164,
+      "bottomOffset": 1.57
+    },
+    "7": {
+      "file": "assets/bounty-ai/font-gold/glyph_7.png",
+      "w": 110,
+      "h": 159,
+      "bottomOffset": -0.86
+    },
+    "8": {
+      "file": "assets/bounty-ai/font-gold/glyph_8.png",
+      "w": 114,
+      "h": 162,
+      "bottomOffset": 0.43
+    },
+    "9": {
+      "file": "assets/bounty-ai/font-gold/glyph_9.png",
+      "w": 115,
+      "h": 163,
+      "bottomOffset": 1.08
+    },
+    ".": {
+      "file": "assets/bounty-ai/font-gold/glyph_dot.png",
+      "w": 50,
+      "h": 54,
+      "bottomOffset": 1.08
+    },
+    ",": {
+      "file": "assets/bounty-ai/font-gold/glyph_comma.png",
+      "w": 47,
+      "h": 78,
+      "bottomOffset": 25.05
+    },
+    "¥": {
+      "file": "assets/bounty-ai/font-gold/glyph_yen.png",
+      "w": 135,
+      "h": 161,
+      "bottomOffset": -0.86
+    },
+    "×": {
+      "file": "assets/bounty-ai/font-gold/glyph_mul.png",
+      "w": 113,
+      "h": 119,
+      "bottomOffset": -19.0
+    }
+  }
+}
